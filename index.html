@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Crop Canopy Research Analyzer</title>
+<link rel="stylesheet" href="assets/style.css" />
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AI Crop Canopy Research Analyzer</h1>
+    <p>YOLO instance-segmentation + morphology, structure, texture and spatial-pattern analysis</p>
+  </div>
+  <div id="statusPill" class="pill">Camera idle</div>
+</header>
+<main>
+  <section class="viewer-card">
+    <div class="stage-strip">
+      <div class="stage active"><b>1</b><span>AI crop segmentation</span></div>
+      <div class="stage"><b>2</b><span>Mask refinement</span></div>
+      <div class="stage"><b>3</b><span>Shape / texture / pattern</span></div>
+      <div class="stage"><b>4</b><span>Canopy cover</span></div>
+    </div>
+    <div class="viewer-wrap" id="viewerWrap">
+      <video id="video" playsinline autoplay muted></video>
+      <canvas id="sourceCanvas"></canvas>
+      <canvas id="overlayCanvas"></canvas>
+      <div id="roiBox" class="roi-box"></div>
+      <div id="cameraHint" class="camera-hint">Load a YOLO-seg ONNX model, then start camera or upload an image</div>
+    </div>
+    <div class="metrics">
+      <div class="metric primary"><span>Canopy cover</span><strong id="coverValue">0.00%</strong></div>
+      <div class="metric"><span>AI confidence</span><strong id="aiConfidence">—</strong></div>
+      <div class="metric"><span>Crop pixels</span><strong id="greenPixels">0</strong></div>
+      <div class="metric"><span>Frame quality</span><strong id="qualityValue">—</strong></div>
+    </div>
+    <div class="analysis-grid">
+      <article class="analysis-card"><span>Shape</span><strong id="shapeValue">—</strong><small id="shapeDetail">Waiting for mask</small></article>
+      <article class="analysis-card"><span>Structure</span><strong id="structureValue">—</strong><small id="structureDetail">Waiting for mask</small></article>
+      <article class="analysis-card"><span>Texture</span><strong id="textureValue">—</strong><small id="textureDetail">Waiting for mask</small></article>
+      <article class="analysis-card"><span>Pattern</span><strong id="patternValue">—</strong><small id="patternDetail">Waiting for mask</small></article>
+    </div>
+    <div class="actions">
+      <button id="startBtn" class="primary-btn">Start camera</button>
+      <button id="stopBtn">Stop</button>
+      <button id="switchBtn">Switch camera</button>
+      <label class="file-btn">Upload image<input id="fileInput" type="file" accept="image/*" /></label>
+      <button id="captureBtn">Freeze frame</button>
+      <button id="saveBtn" class="save-btn">Save complete dataset</button>
+      <button id="exportBtn" class="export-btn">Export analysed PNG</button>
+      <button id="maskBtn">Export AI mask</button>
+      <button id="reportBtn">Export report JSON</button>
+    </div>
+    <div id="saveMessage" class="message"></div>
+  </section>
+
+  <aside class="controls-card">
+    <h2>AI segmentation</h2>
+    <label class="file-btn model-btn">Load crop YOLO-seg model (.onnx)<input id="modelInput" type="file" accept=".onnx,application/octet-stream" /></label>
+    <div class="threshold-box"><span>Model state</span><b id="modelState">No AI model</b></div>
+    <label>Input size <span id="inputSizeLabel">640 px</span><input id="inputSize" type="range" min="320" max="960" step="32" value="640" /></label>
+    <label>Detection confidence <span id="confLabel">0.45</span><input id="confThreshold" type="range" min="0.05" max="0.95" step="0.01" value="0.45" /></label>
+    <label>Mask threshold <span id="maskLabel">0.50</span><input id="maskThreshold" type="range" min="0.10" max="0.90" step="0.01" value="0.50" /></label>
+    <label>NMS IoU <span id="iouLabel">0.50</span><input id="iouThreshold" type="range" min="0.10" max="0.90" step="0.01" value="0.50" /></label>
+    <label>Ignore image border <span id="roiLabel">0%</span><input id="roiMargin" type="range" min="0" max="30" step="1" value="0" /></label>
+    <label>Overlay opacity <span id="opacityLabel">55%</span><input id="overlayOpacity" type="range" min="0" max="100" step="1" value="55" /></label>
+    <label class="toggle-row"><span>Use AI when model loaded</span><input id="useAI" type="checkbox" checked /></label>
+    <label class="toggle-row"><span>Classical fallback / cross-check</span><input id="fallback" type="checkbox" checked /></label>
+    <label class="toggle-row"><span>Morphological mask cleanup</span><input id="denoise" type="checkbox" checked /></label>
+    <div class="help">
+      <h3>Research protocol</h3>
+      <ul>
+        <li>Train the model on polygon masks from your own crop, growth stages, camera heights and illumination conditions.</li>
+        <li>Use a plot-wise or field-wise train/validation/test split to prevent image leakage.</li>
+        <li>Report mask mAP, IoU/Dice, precision, recall and canopy-cover error against manual ground truth.</li>
+        <li>Do not report “100% accuracy” unless an independent test set actually demonstrates it.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span>Primary method: custom YOLO segmentation ONNX. Fallback: ExG/HSV vegetation segmentation.</span>
+  <span>GitHub Pages edition: all outputs are saved locally in your browser.</span>
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
